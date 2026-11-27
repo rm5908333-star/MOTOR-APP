@@ -37,6 +37,8 @@ st.caption("PIA Máquinas Eléctricas")
 # ============================ ESTADO ============================
 if "theta" not in st.session_state:
     st.session_state["theta"] = 0
+if "animando" not in st.session_state:
+    st.session_state["animando"] = False
 
 
 def _avanzar():
@@ -46,6 +48,14 @@ def _avanzar():
 def _reiniciar():
     st.session_state["theta"] = 0
 
+
+# IMPORTANTE: si veníamos animando, el avance debe hacerse AQUÍ, antes de crear
+# el slider (widget con key="theta"). Streamlit no permite escribir en
+# st.session_state["theta"] después de que ese widget ya fue instanciado en la
+# misma ejecución (eso es lo que causaba el StreamlitWidgetAlreadyInstantiatedError).
+if st.session_state["animando"]:
+    time.sleep(0.6)
+    _avanzar()
 
 # ============================ CONTROLES ============================
 with st.sidebar:
@@ -66,7 +76,7 @@ with st.sidebar:
     with col_b:
         st.button("Siguiente 30° ▶", on_click=_avanzar, use_container_width=True)
 
-    animar = st.toggle("▶ Animar automáticamente")
+    st.toggle("▶ Animar automáticamente", key="animando")
 
 # El slider es la fuente de verdad de theta (también se mueve con los botones
 # de arriba, porque estos escriben directamente en st.session_state["theta"]).
@@ -95,9 +105,7 @@ st.pyplot(fig_t, clear_figure=True)
 plt.close(fig_t)
 
 # ============================ ANIMACIÓN AUTOMÁTICA ============================
-# Streamlit no tiene un bucle de animación nativo: este patrón (esperar un poco
-# y forzar un rerun) es la forma estándar de simular "reproducir" en una app así.
-if animar:
-    time.sleep(0.6)
-    _avanzar()
+# El avance de theta ya se hizo arriba (antes del slider). Aquí solo forzamos
+# el siguiente rerun para que el ciclo continúe mientras el toggle siga activo.
+if st.session_state["animando"]:
     st.rerun()
